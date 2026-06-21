@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🪐 مهمة المريخ: كود النجاة التفاعلي 🪐</title>
+    <!-- محرك تشغيل بايثون -->
+    <script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+    <!-- مكتبة التأثيرات الاحتفالية -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&family=Fira+Code:wght@400;600&display=swap');
+
+        :root {
+            --mars-red: #ff4d00;
+            --space-blue: #00d4ff;
+            --cyber-green: #00ff88;
+            --logic-gold: #ffcc00;
+            --dark-void: #05050a;
+        }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: var(--dark-void);
+            color: #fff;
+            margin: 0;
+            overflow-x: hidden;
+            background-image: url('https://www.transparenttextures.com/patterns/stardust.png');
+        }
+
+        #stars-canvas { position: fixed; top: 0; left: 0; z-index: -1; }
+
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+
+        header {
+            text-align: center;
+            padding: 30px;
+            background: rgba(10, 15, 30, 0.95);
+            border-radius: 25px;
+            border: 2px solid var(--mars-red);
+            box-shadow: 0 0 40px rgba(255, 77, 0, 0.3);
+            margin-bottom: 30px;
+        }
+
+        .stats-hub { display: flex; justify-content: center; gap: 20px; margin-top: 20px; }
+        .stat-item { background: #000; padding: 10px 25px; border-radius: 50px; border: 1px solid var(--space-blue); font-weight: 900; }
+
+        .gauge-container {
+            width: 100%; height: 20px; background: #111; border-radius: 10px; margin: 25px 0; border: 1px solid #333; overflow: hidden;
+        }
+
+        #fuel-gauge {
+            width: 0%; height: 100%; background: linear-gradient(90deg, var(--space-blue), var(--cyber-green));
+            box-shadow: 0 0 20px var(--space-blue); transition: 1s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .tabs { display: flex; justify-content: center; gap: 15px; margin-bottom: 30px; }
+        .tab-btn { background: #111; color: #fff; border: 2px solid #333; padding: 15px 35px; border-radius: 15px; cursor: pointer; font-family: 'Cairo'; font-weight: 900; }
+        .tab-btn.active { border-color: var(--mars-red); color: var(--mars-red); background: rgba(255, 77, 0, 0.1); }
+
+        /* منطقة المعلومات */
+        .db-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 20px; }
+        .db-file { background: rgba(15, 20, 35, 0.9); border-radius: 20px; border-left: 5px solid var(--space-blue); padding: 25px; }
+        .db-header { color: var(--space-blue); font-weight: 900; margin-bottom: 15px; border-bottom: 1px solid #333; padding-bottom: 10px; }
+        pre { direction: ltr; font-family: 'Fira Code'; font-size: 0.95rem; color: #aaa; white-space: pre-wrap; }
+
+        /* منطقة المهمة */
+        .mission-layout { display: grid; grid-template-columns: 320px 1fr; gap: 30px; }
+        @media (max-width: 900px) { .mission-layout { grid-template-columns: 1fr; } }
+
+        .module-sidebar { background: rgba(10, 10, 20, 0.95); padding: 20px; border-radius: 25px; border: 1px solid #222; }
+        .module-btn {
+            background: #000; padding: 15px; margin-bottom: 12px; border-radius: 15px; border: 1px solid #333;
+            cursor: pointer; opacity: 0.4; pointer-events: none; transition: 0.3s; display: flex; justify-content: space-between; align-items: center;
+        }
+        .module-btn.unlocked { opacity: 1; pointer-events: auto; border-color: var(--space-blue); }
+        .module-btn.active { background: rgba(0, 212, 255, 0.1); border-color: var(--logic-gold); }
+        .module-btn.done { border-color: var(--cyber-green); background: rgba(0, 255, 136, 0.05); }
+
+        .editor-dashboard { background: rgba(13, 17, 33, 0.98); padding: 30px; border-radius: 30px; border: 2px solid var(--space-blue); }
+        .hint-box {
+            background: rgba(255, 204, 0, 0.1); border: 1px dashed var(--logic-gold); padding: 18px;
+            border-radius: 15px; margin-bottom: 25px; color: var(--logic-gold); font-weight: 900; display: flex; align-items: center; gap: 15px;
+        }
+        .hint-icon { font-size: 1.8rem; }
+
+        textarea {
+            width: 100%; height: 300px; background: #000; color: var(--cyber-green); font-family: 'Fira Code', monospace;
+            padding: 20px; border-radius: 15px; border: 1px solid #333; font-size: 1.15rem; direction: ltr; outline: none;
+        }
+
+        .action-btns { display: flex; gap: 15px; margin-top: 25px; }
+        .btn-action { flex: 1; padding: 18px; border: none; border-radius: 15px; font-family: 'Cairo'; font-weight: 900; font-size: 1.25rem; cursor: pointer; transition: 0.3s; }
+        .btn-test { background: var(--space-blue); color: #000; }
+        .btn-fix { background: var(--cyber-green); color: #000; }
+        .btn-fix:disabled { opacity: 0.3; cursor: not-allowed; }
+        .btn-action:hover:not(:disabled) { transform: translateY(-3px); box-shadow: 0 5px 20px rgba(255,255,255,0.1); }
+
+        .terminal {
+            margin-top: 25px; background: #000; border: 2px solid #222; padding: 20px; border-radius: 15px;
+            height: 150px; overflow-y: auto; color: #fff; font-family: 'Fira Code', monospace; direction: ltr;
+        }
+
+        .victory-zone { text-align: center; padding: 60px; background: #0a0a0a; border: 4px solid var(--cyber-green); border-radius: 30px; margin-top: 40px; }
+        .hidden { display: none; }
+        .shake { animation: shake 0.5s; }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
+    </style>
+</head>
+
+<body>
+
+    <canvas id="stars-canvas"></canvas>
+
+    <div class="container">
+        <header>
+            <h1>🪐 المريخ 2050: لغز الشيفرة المفقودة 🪐</h1>
+            <div class="stats-hub">
+                <div class="stat-item">🧬 الرتبة: <span id="rank" style="color:var(--cyber-green)">فني متدرب</span></div>
+                <div class="stat-item">⚡ الطاقة: <span id="xp">0</span> XP</div>
+                <div class="stat-item">🛰️ الوحدات: <span id="units">0/10</span></div>
+            </div>
+            <div class="gauge-container"><div id="fuel-gauge"></div></div>
+        </header>
+
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('db')">📂 ملفات الاستخبارات</button>
+            <button class="tab-btn" onclick="switchTab('mission')">🕹️ قمرة التحكم بالمهام</button>
+        </div>
+
+        <!-- تبويب المعلومات -->
+        <div id="db-tab" class="tab-content">
+            <div class="db-grid" id="db-files"></div>
+        </div>
+
+        <!-- تبويب المهام -->
+        <div id="mission-tab" class="tab-content hidden">
+            <div class="mission-layout">
+                <div class="module-sidebar" id="sidebar"></div>
+
+                <div class="editor-dashboard" id="editor-box">
+                    <h2 id="title" style="margin-top:0; color:var(--space-blue);">افتح الوحدة الأولى</h2>
+                    <div class="hint-box">
+                        <span class="hint-icon">🤖</span>
+                        <div id="hint">التلميح سيظهر هنا لمساعدتك...</div>
+                    </div>
+
+                    <textarea id="editor" spellcheck="false"></textarea>
+
+                    <div class="action-btns">
+                        <button class="btn-action btn-test" onclick="runCode()">⚙️ فحص الدائرة</button>
+                        <button class="btn-action btn-fix" id="fix-btn" disabled onclick="submitTask()">✅ إصلاح وتفعيل</button>
+                    </div>
+
+                    <div style="margin-top:15px; color:var(--space-blue); font-weight:bold;">مخرجات القمر الصناعي (Console):</div>
+                    <div class="terminal" id="terminal">Waiting for transmission...</div>
+                </div>
+            </div>
+
+            <div id="victory" class="victory-zone hidden">
+                <h1 style="color:var(--cyber-green)">🎉 مبروك أيها القائد! 🎉</h1>
+                <p>لقد أنقذت المستعمرة بالكامل. سجل اسمك في لوحة الخلود.</p>
+                <input type="text" id="name-input" placeholder="اكتب اسمك هنا..." style="background:#000; border:2px solid var(--space-blue); padding:15px; border-radius:10px; color:#fff; width:350px; text-align:center; font-size:1.2rem; margin-bottom: 20px;">
+                <br>
+                <button class="btn-action btn-fix" style="width: 350px;" onclick="sendFinalReport()">📲 إرسال تقرير النصر للمدرب</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- محرك النجوم ---
+        const canvas = document.getElementById('stars-canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+        const stars = Array(200).fill().map(() => ({ x: Math.random()*canvas.width, y: Math.random()*canvas.height, size: Math.random()*2, speed: Math.random()*0.5 }));
+        function drawStars() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = "#fff";
+            stars.forEach(s => { ctx.beginPath(); ctx.arc(s.x, s.y, s.size, 0, Math.PI*2); ctx.fill(); s.y += s.speed; if(s.y > canvas.height) s.y = 0; });
+            requestAnimationFrame(drawStars);
+        }
+        drawStars();
+
+        // --- البيانات المرجعية ---
+        const dbData = [
+            { t: "1) المتغيرات", js: "let x = 10;\nlet y = 'Ali';", py: "x = 10\ny = 'Ali'" },
+            { t: "2) الطباعة", js: "console.log('Hi');", py: "print('Hi')" },
+            { t: "3) الشرط IF", js: "if (x > 5) {\n ... \n}", py: "if x > 5:\n  ..." },
+            { t: "4) الروابط", js: "&&  ||  !", py: "and  or  not" },
+            { t: "5) التنسيق", js: "{ } و ;", py: "المسافات و :" }
+        ];
+
+        // --- المهمات التفاعلية (مع الفراغات ???) ---
+        const missions = [
+            { id: 1, title: "1. تفعيل الهوية", hint: "المهمة: قم بتعريف نفسك للنظام. استبدل ??? بوضع اسمك داخل علامات تنصيص ' '.", code: "name = ???\nprint(name)", check: (c) => !c.includes("???") && (c.includes("'") || c.includes('"')) },
+            { id: 2, title: "2. قناة التواصل", hint: "المهمة: النظام يحتاج لاستقبال بياناتك. استبدل ??? بكلمة input لاستقبال الاسم.", code: "name = ???('Enter Code: ')\nprint('Welcome', name)", check: (c) => c.includes("input") },
+            { id: 3, title: "3. فحص الأكسجين", hint: "المهمة: افحص إذا كان الأكسجين أكبر من 20. استبدل ??? بالرمز الصحيح (>).", code: "oxygen = 25\nif oxygen ??? 20:\n    print('Oxygen Stable')", check: (c) => c.includes(">") },
+            { id: 4, title: "4. تحويل الطاقة", hint: "المهمة: المدخلات تكون نصوصاً. استبدل ??? بكلمة int لتحويل العمر لرقم.", code: "age = ???(input('Age? '))\nif age >= 18:\n    print('Adult')", check: (c) => c.includes("int(") },
+            { id: 5, title: "5. الفرز المتعدد", hint: "المهمة: في بايثون، نستخدم كلمة مختصرة لـ 'Else If'. استبدل ??? بكلمة elif.", code: "age = 15\nif age < 13:\n    print('Child')\n??? age < 18:\n    print('Teen')", check: (c) => c.includes("elif") },
+            { id: 6, title: "6. تقرير الحالة (f)", hint: "المهمة: لوضع المتغيرات داخل النص، نحتاج لحرف f قبل علامة التنصيص. استبدل ??? بحرف f.", code: "name = 'Ali'\nprint(???'My name is {name}')", check: (c) => c.includes("f'") || c.includes('f"') },
+            { id: 7, title: "7. قفل الأمان (AND)", hint: "المهمة: نحتاج لتحقق الشرطين معاً. استبدل ??? بكلمة and.", code: "user = 'admin'\npw = '123'\nif user == 'admin' ??? pw == '123':\n    print('Access')", check: (c) => c.includes("and") },
+            { id: 8, title: "8. لغز النقطتين (:)", hint: "المهمة: بايثون تطلب نقطتين (:) في نهاية سطر الـ IF والـ ELSE. استبدل ??? بالنقطتين :", code: "temp = 32\nif temp > 30???\n    print('Fan ON')\nelse???\n    print('Fan OFF')", check: (c) => c.split(":").length >= 3 },
+            { id: 9, title: "9. طوارئ الطاقة (OR)", hint: "المهمة: يكفي تحقق شرط واحد فقط. استبدل ??? بكلمة or.", code: "student = False\nage = 65\nif student ??? age >= 60:\n    print('Discount Applied')", check: (c) => c.includes("or") },
+            { id: 10, title: "10. العاكس السحري", hint: "المهمة: لقلب الحالة المنطقية، استخدم الكلمة العاكسة. استبدل ??? بكلمة not.", code: "alarm = False\nif ??? alarm:\n    print('Safe Zone')", check: (c) => c.includes("not") }
+        ];
+
+        let unlockedLevel = 1;
+        let currentIdx = 0;
+        let solvedCodes = new Array(missions.length).fill(null);
+
+        function init() {
+            const db = document.getElementById('db-files');
+            dbData.forEach(d => {
+                db.innerHTML += `<div class="db-file"><div class="db-header">${d.t}</div><div style="background:#000;padding:10px;border-radius:10px;margin-bottom:10px;"><span style="color:var(--mars-red)">JS:</span><pre>${d.js}</pre></div><div style="background:#000;padding:10px;border-radius:10px;"><span style="color:var(--space-blue)">PY:</span><pre>${d.py}</pre></div></div>`;
+            });
+            renderSidebar();
+            loadMission(0);
+        }
+
+        function switchTab(id) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(id + '-tab').classList.remove('hidden');
+            event.target.classList.add('active');
+        }
+
+        function renderSidebar() {
+            const side = document.getElementById('sidebar');
+            side.innerHTML = "";
+            missions.forEach((m, i) => {
+                const unlocked = i + 1 <= unlockedLevel;
+                const done = solvedCodes[i] !== null;
+                side.innerHTML += `
+                    <div class="module-btn ${unlocked ? 'unlocked' : ''} ${done ? 'done' : ''} ${i === currentIdx ? 'active' : ''}" onclick="if(${unlocked}) loadMission(${i})">
+                        <span>${m.title}</span>
+                        <span>${done ? '✅' : (unlocked ? '🔓' : '🔒')}</span>
+                    </div>
+                `;
+            });
+        }
+
+        function loadMission(i) {
+            currentIdx = i;
+            const m = missions[i];
+            document.getElementById('title').innerText = m.title;
+            document.getElementById('hint').innerText = m.hint;
+            document.getElementById('editor').value = solvedCodes[i] || m.code;
+            document.getElementById('fix-btn').disabled = true;
+            document.getElementById('terminal').innerText = "Waiting for fix...";
+            renderSidebar();
+        }
+
+        function runCode() {
+            const code = document.getElementById('editor').value;
+            const terminal = document.getElementById('terminal');
+            terminal.innerText = "";
+            terminal.style.color = "#fff";
+
+            if (code.includes("???")) {
+                terminal.style.color = "var(--logic-gold)";
+                terminal.innerText = "⚠️ تحذير: استبدل علامات الاستفهام ??? بالرمز أو الحرف الصحيح يدوياً.";
+                return;
+            }
+
+            Sk.configure({
+                output: (t) => terminal.innerText += t,
+                read: (x) => Sk.builtinFiles["files"][x],
+                inputfun: (p) => new Promise((res) => res(window.prompt(p) || ""))
+            });
+
+            Sk.misceval.asyncToPromise(() => Sk.importMainWithBody("<stdin>", false, code, true))
+                .then(() => {
+                    terminal.innerText += "\n\n[نظام الفحص: الشفرة تعمل!]";
+                    if (missions[currentIdx].check(code)) {
+                        document.getElementById('fix-btn').disabled = false;
+                    } else {
+                        terminal.innerText += "\n⚠️ الكود اشتغل لكنه لا يطابق المطلوب في المهمة.";
+                    }
+                })
+                .catch(err => {
+                    terminal.style.color = "var(--mars-red)";
+                    terminal.innerText = "❌ فشل النظام: " + err.toString();
+                    document.getElementById('editor-box').classList.add('shake');
+                    setTimeout(() => document.getElementById('editor-box').classList.remove('shake'), 500);
+                });
+        }
+
+        function submitTask() {
+            solvedCodes[currentIdx] = document.getElementById('editor').value;
+            confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } });
+            if (unlockedLevel === currentIdx + 1) unlockedLevel++;
+            updateStats();
+            if (unlockedLevel > missions.length) {
+                document.getElementById('victory').classList.remove('hidden');
+                document.getElementById('editor-box').classList.add('hidden');
+            } else {
+                loadMission(currentIdx + 1);
+            }
+        }
+
+        function updateStats() {
+            const solved = solvedCodes.filter(c => c !== null).length;
+            document.getElementById('units').innerText = solved + "/10";
+            document.getElementById('xp').innerText = solved * 100;
+            document.getElementById('fuel-gauge').style.width = (solved / 10) * 100 + "%";
+            const ranks = ["فني متدرب", "مهندس أنظمة", "خبير صيانة", "قائد القطاع", "مدير المستعمرة"];
+            document.getElementById('rank').innerText = ranks[Math.floor(solved/2.5)] || "مدير المستعمرة";
+        }
+
+        function sendFinalReport() {
+            const name = document.getElementById('name-input').value;
+            if(!name) return alert("سجل اسمك أولاً!");
+            let msg = `*🚀 تقرير نجاة المريخ 🚀*\n👤 *البطل:* ${name}\n🏆 *الرتبة:* ${document.getElementById('rank').innerText}\n\n`;
+            missions.forEach((m, i) => {
+                msg += `*المهمة ${i+1}:*\n\`\`\`python\n${solvedCodes[i] || '---'}\n\`\`\`\n`;
+            });
+            window.open(`https://api.whatsapp.com/send?phone=201555772562&text=${encodeURIComponent(msg)}`, '_blank');
+        }
+
+        window.onload = init;
+    </script>
+</body>
+
+</html>
